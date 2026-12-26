@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrandFlow Studio · Object Engine</title>
+<style>
+  :root {
+    --bg: #090b10;
+    --panel: #12151c;
+    --panel2: #181c26;
+    --line: #2a3142;
+    --text: #e6e9f0;
+    --muted: #8b93a7;
+    --accent: #c9a87c;
+    --accent2: #e8d5b0;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.45 Inter, system-ui, -apple-system, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  input, textarea, select {
+    width: 100%;
+    background: #0d1017;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px #c9a87c22;
+  }
+  textarea { resize: vertical; min-height: 58px; }
+
+  .shell {
+    display: grid;
+    grid-template-columns: 280px 1fr 260px;
+    height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-head {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-mark {
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #e8d5b0, #c9a87c);
+    display: grid; place-items: center;
+    color: #1a140c; font-weight: 800; font-size: 15px;
+  }
+  .sidebar-head b { font-size: 14px; letter-spacing: .3px; }
+  .sidebar-head span { color: var(--muted); font-weight: 400; font-size: 12px; }
+
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+  }
+
+  .section { margin-bottom: 20px; }
+  .section-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #6a7388;
+    margin-bottom: 10px;
+  }
+
+  .formats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .fmt {
+    padding: 10px 8px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #0e1118;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    transition: .15s;
+  }
+  .fmt:hover { border-color: #3d465a; }
+  .fmt.active {
+    border-color: var(--accent);
+    background: linear-gradient(145deg, #1f1a12, #18140e);
+    color: var(--accent2);
+  }
+  .fmt small { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; font-size: 10px; }
+
+  .field { margin-bottom: 10px; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: #9aa3b5;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .color-row { display: flex; align-items: center; gap: 8px; }
+  .color-row input[type=color] {
+    width: 34px; height: 30px; padding: 0; border: none; background: none; cursor: pointer;
+  }
+  .color-row code { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+  .upload-box {
+    border: 1px dashed #353d4f;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    background: #0d1017;
+  }
+  .upload-box input { margin-top: 6px; font-size: 11px; padding: 5px; }
+
+  .check {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: #a0a8b8; margin: 7px 0;
+  }
+  .check input { width: auto; accent-color: var(--accent); }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 5px; }
+  .preset {
+    padding: 5px 9px;
+    border-radius: 16px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: #151922;
+    border: 1px solid var(--line);
+    color: #b0b8c8;
+  }
+  .preset:hover { border-color: var(--accent); color: var(--accent2); }
+
+  /* Canvas area */
+  .canvas-area {
+    display: flex;
+    flex-direction: column;
+    background: #0b0d13;
+    min-width: 0;
+  }
+  .canvas-toolbar {
+    height: 52px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    flex-shrink: 0;
+  }
+  .canvas-toolbar h1 { font-size: 14px; font-weight: 650; }
+  .canvas-toolbar p { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .toolbar-actions { display: flex; gap: 8px; }
+  .btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+  }
+  .btn:hover { background: #222833; }
+  .btn.primary {
+    background: linear-gradient(135deg, #e0c9a0, #c9a87c);
+    color: #1a140c;
+    border-color: transparent;
+  }
+
+  .stage-wrap {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+    background:
+      radial-gradient(ellipse at 50% 40%, #151922 0%, transparent 60%),
+      #0b0d13;
+  }
+
+  /* Scale wrapper — keeps handles visible */
+  .artboard-scale {
+    position: relative;
+    /* size set by JS */
+  }
+
+  .artboard {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(145deg, var(--c1), var(--c2));
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05);
+    overflow: hidden; /* design content is clipped */
+  }
+  .artboard::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--bgimage, none);
+    background-size: cover;
+    background-position: center;
+    z-index: 0;
+  }
+  .artboard::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(8,12,20, var(--overlay, 0.32));
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Design objects */
+  .obj {
+    position: absolute;
+    z-index: 5;
+    user-select: none;
+    white-space: pre-line;
+  }
+  .obj.selected {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .obj-logo, .obj-photo {
+    cursor: move;
+    z-index: 10;
+  }
+  .obj-logo img, .obj-photo img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    display: block;
+  }
+  .obj-photo img { object-fit: cover; border-radius: 6px; }
+
+  .obj-logo .fallback {
+    width: 100%; height: 100%;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.1);
+    border: 1.5px solid rgba(255,255,255,.5);
+    border-radius: 12px;
+    font-weight: 800;
+    color: white;
+  }
+
+  /* Resize handles live OUTSIDE the clipped artboard via a separate layer */
+  .handles-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 30;
+  }
+  .handle {
+    position: absolute;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border: 1.5px solid #1a140c;
+    border-radius: 2px;
+    pointer-events: auto;
+    display: none;
+  }
+  .handles-layer.active .handle { display: block; }
+  .handle.nw { cursor: nwse-resize; }
+  .handle.ne { cursor: nesw-resize; }
+  .handle.sw { cursor: nesw-resize; }
+  .handle.se { cursor: nwse-resize; }
+
+  .obj-brand {
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: white;
+  }
+  .obj-kicker {
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 30px;
+    padding: 6px 14px;
+    font-size: 11px;
+    letter-spacing: 1.4px;
+    font-weight: 700;
+    color: white;
+    display: inline-block;
+    width: auto !important;   /* override fixed width */
+    height: auto !important;
+    white-space: nowrap;
+  }
+  .obj-headline {
+    font-weight: 800;
+    letter-spacing: -1.8px;
+    line-height: .95;
+    color: white;
+  }
+  .obj-desc {
+    color: rgba(255,255,255,.88);
+    line-height: 1.5;
+  }
+  .obj-date {
+    font-weight: 700;
+    letter-spacing: .3px;
+    color: white;
+  }
+  .obj-cta {
+    background: white;
+    color: #1a1e28;
+    font-weight: 800;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 10px 16px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .obj-contact {
+    color: rgba(255,255,255,.75);
+    font-size: 13px;
+  }
+
+  /* Right panel */
+  .right {
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+  .right-head {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .right-head b { font-size: 13px; }
+  .right-head p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .right-body { padding: 16px 18px; flex: 1; overflow-y: auto; }
+
+  .metric {
+    background: #0e1118;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 11px 13px;
+    margin-bottom: 8px;
+  }
+  .metric strong { display: block; font-size: 15px; }
+  .metric span { font-size: 10.5px; color: var(--muted); }
+
+  .help { font-size: 11.5px; color: #7a8499; line-height: 1.5; margin-top: 14px; }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: #2a3140;
+    border-radius: 4px;
+    border: none;
+    padding: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+
+  @media (max-width: 1100px) {
+    .shell { grid-template-columns: 260px 1fr; }
+    .right { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <div class="logo-mark">B</div>
+      <div>
+        <b>BrandFlow</b>
+        <div><span>Object Engine · 2026</span></div>
+      </div>
+    </div>
+    <div class="sidebar-body">
+      <div class="section">
+        <div class="section-title">Format</div>
+        <div class="formats" id="formats">
+          <button class="fmt active" data-type="flyer">Flyer<small>4:5 · 1080×1350</small></button>
+          <button class="fmt" data-type="gift">Gift Card<small>16:9 · 1600×900</small></button>
+          <button class="fmt" data-type="postcard">Postcard<small>3:2 · 1500×1000</small></button>
+          <button class="fmt" data-type="banner">Banner<small>3:1 · 1800×600</small></button>
+          <button class="fmt" data-type="collage">Collage<small>4:5 · 1080×1350</small></button>
+          <button class="fmt" data-type="square">Square<small>1:1 · 1080×1080</small></button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Content</div>
+        <div class="field"><label>Brand</label><input id="brand" value="SANTÉ MEDICAL COLLEGE"></div>
+        <div class="field"><label>Headline</label><textarea id="title">A NEW CHAPTER
+BEGINS HERE</textarea></div>
+        <div class="field"><label>Description</label><textarea id="description">Join us as we celebrate learning, achievement and the future of healthcare.</textarea></div>
+        <div class="two">
+          <div class="field"><label>Kicker</label><input id="kicker" value="YOU ARE INVITED"></div>
+          <div class="field"><label>Date</label><input id="date" value="15 JUNE 2027 · 9:00 AM"></div>
+        </div>
+        <div class="field"><label>CTA</label><input id="cta" value="BE PART OF THE MOMENT"></div>
+        <div class="field"><label>Contact</label><input id="contact" value="www.santecollege.example · +251 900 000 000"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Assets</div>
+        <div class="field">
+          <label>Logo</label>
+          <div class="upload-box">PNG / SVG / JPG
+            <input type="file" id="logoUpload" accept="image/*">
+          </div>
+        </div>
+        <div class="field">
+          <label>Background</label>
+          <div class="upload-box">Photo or texture
+            <input type="file" id="bgUpload" accept="image/*">
+          </div>
+        </div>
+        <div class="field">
+          <label>Decorative Photo</label>
+          <div class="upload-box">Accent image
+            <input type="file" id="photoUpload" accept="image/*">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="showLogo" checked> Show logo</label>
+        <label class="check"><input type="checkbox" id="showPhoto"> Show decorative photo</label>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Colors</div>
+        <div class="two">
+          <div class="field">
+            <label>Primary</label>
+            <div class="color-row">
+              <input type="color" id="c1" value="#1a2f3d">
+              <code id="c1v">#1A2F3D</code>
+            </div>
+          </div>
+          <div class="field">
+            <label>Secondary</label>
+            <div class="color-row">
+              <input type="color" id="c2" value="#0f6b6e">
+              <code id="c2v">#0F6B6E</code>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Overlay <span id="overlayVal" style="color:var(--muted)">32%</span></label>
+          <input type="range" id="overlay" min="0" max="75" value="32">
+        </div>
+        <div class="presets" style="margin-top:8px">
+          <button class="preset" data-a="#1a2f3d" data-b="#0f6b6e">Ocean</button>
+          <button class="preset" data-a="#2a1f3d" data-b="#8b6bb5">Royal</button>
+          <button class="preset" data-a="#3d1f28" data-b="#c49a6c">Champagne</button>
+          <button class="preset" data-a="#1c1a18" data-b="#8a7a5a">Noir Gold</button>
+          <button class="preset" data-a="#1e2433" data-b="#5a6a8a">Midnight</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="canvas-area">
+    <div class="canvas-toolbar">
+      <div>
+        <h1 id="formatTitle">Flyer · Portrait</h1>
+        <p id="formatMeta">1080 × 1350 · Object-based layout</p>
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn" id="reset">Reset</button>
+        <button class="btn primary" id="export">Export PNG</button>
+      </div>
+    </div>
+    <div class="stage-wrap" id="stage">
+      <div class="artboard-scale" id="scaleWrap">
+        <div class="artboard" id="artboard"></div>
+        <div class="handles-layer" id="handlesLayer">
+          <div class="handle nw" data-handle="nw"></div>
+          <div class="handle ne" data-handle="ne"></div>
+          <div class="handle sw" data-handle="sw"></div>
+          <div class="handle se" data-handle="se"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="right">
+    <div class="right-head">
+      <b>Inspector</b>
+      <p>Selected object & output</p>
+    </div>
+    <div class="right-body">
+      <div class="metric">
+        <strong id="sizeText">1080 × 1350</strong>
+        <span>Export size</span>
+      </div>
+      <div class="metric">
+        <strong id="ratioText">4:5</strong>
+        <span>Aspect ratio</span>
+      </div>
+      <div class="metric">
+        <strong id="selectedLabel">None</strong>
+        <span>Selected object</span>
+      </div>
+      <div class="help" style="margin-top:18px">
+        <strong style="color:#c9a87c">How this engine works</strong><br><br>
+        Every element is an independent object with its own position and size.<br><br>
+        Switching format runs a layout engine that repositions and scales objects for that canvas size.<br><br>
+        Click the logo or decorative photo to select. Drag to move. Use the corner handles to resize.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const FORMATS = {
+  flyer:    { w: 1080, h: 1350, label: "Flyer · Portrait", ratio: "4:5" },
+  gift:     { w: 1600, h: 900,  label: "Gift Card · Landscape", ratio: "16:9" },
+  postcard: { w: 1500, h: 1000, label: "Postcard", ratio: "3:2" },
+  banner:   { w: 1800, h: 600,  label: "Banner · Wide", ratio: "3:1" },
+  collage:  { w: 1080, h: 1350, label: "Photo Collage", ratio: "4:5" },
+  square:   { w: 1080, h: 1080, label: "Social Square", ratio: "1:1" }
+};
+
+let objects = [];
+let selectedId = null;
+let currentFormat = "flyer";
+let logoData = "";
+let photoData = "";
+let bgData = "";
+let currentScale = 1;
+
+/* ---------- Layout Engine ---------- */
+function getLayout(format) {
+  const { w, h } = FORMATS[format];
+  const isWide = w / h > 1.4;
+  const isBanner = format === "banner";
+  const isGift = format === "gift";
+  const isSquare = format === "square";
+
+  return {
+    logo: {
+      x: isGift ? w * 0.5 - 45 : 70,
+      y: isBanner ? 40 : isGift ? 45 : 70,
+      w: isBanner ? 64 : 90,
+      h: isBanner ? 64 : 90
+    },
+    brand: {
+      x: isGift ? w * 0.5 - 180 : isBanner ? 150 : 180,
+      y: isBanner ? 55 : isGift ? 70 : 95,
+      w: isGift ? 360 : 420,
+      fontSize: isBanner ? 17 : 21
+    },
+    kicker: {
+      x: isGift ? w * 0.5 - 80 : 70,
+      y: isBanner ? h * 0.26 : isGift ? h * 0.30 : h * 0.29,
+      fontSize: 11
+    },
+    headline: {
+      x: isGift ? w * 0.5 - 300 : 70,
+      y: isBanner ? h * 0.36 : isGift ? h * 0.38 : h * 0.35,
+      w: isBanner ? w * 0.55 : isGift ? 600 : w * 0.78,
+      fontSize: isBanner ? 44 : isGift ? 52 : isSquare ? 56 : 62
+    },
+    desc: {
+      x: isGift ? w * 0.5 - 260 : 70,
+      y: isBanner ? h * 0.58 : isGift ? h * 0.58 : h * 0.55,
+      w: isBanner ? w * 0.48 : isGift ? 520 : w * 0.72,
+      fontSize: isBanner ? 16 : 18
+    },
+    date: {
+      x: isGift ? w * 0.5 - 140 : 70,
+      y: h - (isBanner ? 80 : isGift ? 100 : 115),
+      fontSize: isBanner ? 14 : 15
+    },
+    cta: {
+      x: isGift ? w * 0.5 - 110 : w - 300,
+      y: h - (isBanner ? 85 : isGift ? 105 : 125),
+      w: isGift ? 220 : 230,
+      h: isBanner ? 36 : 42,
+      fontSize: 12
+    },
+    contact: {
+      x: isGift ? w * 0.5 - 200 : 70,
+      y: h - 42,
+      w: isGift ? 400 : w - 140,
+      fontSize: 12
+    },
+    photo: {
+      x: isWide ? w * 0.70 : w * 0.63,
+      y: isWide ? h * 0.20 : h * 0.27,
+      w: isWide ? w * 0.24 : w * 0.28,
+      h: isWide ? h * 0.48 : h * 0.25
+    }
+  };
+}
+
+function buildObjects(format) {
+  const L = getLayout(format);
+  const brand = $("brand").value || "BRAND";
+  const title = $("title").value || "HEADLINE";
+  const desc = $("description").value || "";
+  const kicker = $("kicker").value || "";
+  const date = $("date").value || "";
+  const cta = $("cta").value || "";
+  const contact = $("contact").value || "";
+
+  objects = [
+    {
+      id: "logo", type: "logo",
+      x: L.logo.x, y: L.logo.y, w: L.logo.w, h: L.logo.h,
+      visible: $("showLogo").checked
+    },
+    {
+      id: "brand", type: "text", role: "brand",
+      x: L.brand.x, y: L.brand.y, w: L.brand.w, h: 28,
+      content: brand.toUpperCase(), fontSize: L.brand.fontSize,
+      visible: $("showLogo").checked
+    },
+    {
+      id: "kicker", type: "text", role: "kicker",
+      x: L.kicker.x, y: L.kicker.y, w: 10, h: 10, // width auto via CSS
+      content: kicker.toUpperCase(), fontSize: L.kicker.fontSize,
+      visible: true
+    },
+    {
+      id: "headline", type: "text", role: "headline",
+      x: L.headline.x, y: L.headline.y, w: L.headline.w, h: 140,
+      content: title, fontSize: L.headline.fontSize,
+      visible: true
+    },
+    {
+      id: "desc", type: "text", role: "desc",
+      x: L.desc.x, y: L.desc.y, w: L.desc.w, h: 70,
+      content: desc, fontSize: L.desc.fontSize,
+      visible: true
+    },
+    {
+      id: "date", type: "text", role: "date",
+      x: L.date.x, y: L.date.y, w: 300, h: 22,
+      content: date, fontSize: L.date.fontSize,
+      visible: true
+    },
+    {
+      id: "cta", type: "text", role: "cta",
+      x: L.cta.x, y: L.cta.y, w: L.cta.w, h: L.cta.h,
+      content: cta.toUpperCase(), fontSize: L.cta.fontSize,
+      visible: true
+    },
+    {
+      id: "contact", type: "text", role: "contact",
+      x: L.contact.x, y: L.contact.y, w: L.contact.w, h: 20,
+      content: contact, fontSize: L.contact.fontSize,
+      visible: true
+    },
+    {
+      id: "photo", type: "photo",
+      x: L.photo.x, y: L.photo.y, w: L.photo.w, h: L.photo.h,
+      visible: $("showPhoto").checked && !!photoData
+    }
+  ];
+}
+
+/* ---------- Render ---------- */
+function render() {
+  const art = $("artboard");
+  const wrap = $("scaleWrap");
+  const fmt = FORMATS[currentFormat];
+  const stage = $("stage");
+
+  // Calculate scale to fit stage
+  const pad = 96;
+  const availW = Math.max(320, stage.clientWidth - pad);
+  const availH = Math.max(240, stage.clientHeight - pad);
+  currentScale = Math.min(availW / fmt.w, availH / fmt.h, 1);
+
+  wrap.style.width = (fmt.w * currentScale) + "px";
+  wrap.style.height = (fmt.h * currentScale) + "px";
+
+  art.style.width = fmt.w + "px";
+  art.style.height = fmt.h + "px";
+  art.style.transform = `scale(${currentScale})`;
+  art.style.transformOrigin = "top left";
+
+  // Background
+  art.style.setProperty("--c1", $("c1").value);
+  art.style.setProperty("--c2", $("c2").value);
+  art.style.setProperty("--overlay", ($("overlay").value / 100).toFixed(2));
+  if (bgData) {
+    art.style.setProperty("--bgimage", `url("${bgData}")`);
+    art.style.background = "transparent";
+  } else {
+    art.style.setProperty("--bgimage", "none");
+    art.style.background = `linear-gradient(145deg, ${$("c1").value}, ${$("c2").value})`;
+  }
+
+  // Rebuild objects
+  art.innerHTML = "";
+  objects.forEach(obj => {
+    if (!obj.visible) return;
+
+    const el = document.createElement("div");
+    el.className = "obj";
+    el.dataset.id = obj.id;
+    el.style.left = obj.x + "px";
+    el.style.top = obj.y + "px";
+    el.style.width = obj.w + "px";
+    el.style.height = obj.h + "px";
+    if (obj.id === selectedId) el.classList.add("selected");
+
+    if (obj.type === "logo") {
+      el.classList.add("obj-logo");
+      if (logoData) {
+        el.innerHTML = `<img src="${logoData}" alt="logo">`;
+      } else {
+        const letter = ($("brand").value.trim()[0] || "B").toUpperCase();
+        el.innerHTML = `<div class="fallback" style="font-size:${Math.round(obj.w * 0.42)}px">${letter}</div>`;
+      }
+    }
+    else if (obj.type === "photo") {
+      el.classList.add("obj-photo");
+      if (photoData) el.innerHTML = `<img src="${photoData}" alt="photo">`;
+    }
+    else if (obj.type === "text") {
+      el.classList.add(`obj-${obj.role}`);
+      el.style.fontSize = obj.fontSize + "px";
+      el.textContent = obj.content;
+      if (obj.role === "headline" || obj.role === "desc") {
+        el.style.whiteSpace = "pre-line";
+      }
+    }
+
+    art.appendChild(el);
+  });
+
+  // Update handles layer
+  updateHandles();
+
+  // Meta
+  $("formatTitle").textContent = fmt.label;
+  $("formatMeta").textContent = `${fmt.w} × ${fmt.h} · Object-based layout`;
+  $("sizeText").textContent = `${fmt.w} × ${fmt.h}`;
+  $("ratioText").textContent = fmt.ratio;
+  $("selectedLabel").textContent = selectedId ? selectedId.toUpperCase() : "None";
+  $("c1v").textContent = $("c1").value.toUpperCase();
+  $("c2v").textContent = $("c2").value.toUpperCase();
+  $("overlayVal").textContent = $("overlay").value + "%";
+}
+
+function updateHandles() {
+  const layer = $("handlesLayer");
+  if (!selectedId || (selectedId !== "logo" && selectedId !== "photo")) {
+    layer.classList.remove("active");
+    return;
+  }
+  const obj = objects.find(o => o.id === selectedId);
+  if (!obj || !obj.visible) {
+    layer.classList.remove("active");
+    return;
+  }
+  layer.classList.add("active");
+
+  const s = currentScale;
+  const hs = {
+    nw: { left: obj.x * s - 6, top: obj.y * s - 6 },
+    ne: { left: (obj.x + obj.w) * s - 6, top: obj.y * s - 6 },
+    sw: { left: obj.x * s - 6, top: (obj.y + obj.h) * s - 6 },
+    se: { left: (obj.x + obj.w) * s - 6, top: (obj.y + obj.h) * s - 6 }
+  };
+  ["nw","ne","sw","se"].forEach(pos => {
+    const h = layer.querySelector(`.handle.${pos}`);
+    h.style.left = hs[pos].left + "px";
+    h.style.top = hs[pos].top + "px";
+  });
+}
+
+/* ---------- Interaction ---------- */
+let dragMode = null;
+let dragStart = null;
+let startObj = null;
+
+function getArtboardPoint(clientX, clientY) {
+  const art = $("artboard");
+  const rect = art.getBoundingClientRect();
+  // Because we use transform-origin top-left + scale
+  const x = (clientX - rect.left) / currentScale;
+  const y = (clientY - rect.top) / currentScale;
+  return { x, y };
+}
+
+$("artboard").addEventListener("mousedown", e => {
+  const objEl = e.target.closest(".obj");
+  if (!objEl) {
+    selectedId = null;
+    render();
+    return;
+  }
+  const id = objEl.dataset.id;
+  if (id !== "logo" && id !== "photo") {
+    selectedId = null;
+    render();
+    return;
+  }
+
+  selectedId = id;
+  const obj = objects.find(o => o.id === id);
+  if (!obj) return;
+
+  dragMode = "move";
+  const pt = getArtboardPoint(e.clientX, e.clientY);
+  dragStart = { x: pt.x, y: pt.y };
+  startObj = { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
+
+  e.preventDefault();
+  render();
+});
+
+// Handles live on the scale wrap
+$("handlesLayer").addEventListener("mousedown", e => {
+  const handle = e.target.closest(".handle");
+  if (!handle || !selectedId) return;
+
+  const obj = objects.find(o => o.id === selectedId);
+  if (!obj) return;
+
+  dragMode = "resize";
+  const pt = getArtboardPoint(e.clientX, e.clientY);
+  dragStart = { x: pt.x, y: pt.y, handle: handle.dataset.handle };
+  startObj = { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
+
+  e.preventDefault();
+  e.stopPropagation();
+});
+
+window.addEventListener("mousemove", e => {
+  if (!dragMode || !selectedId || !startObj) return;
+
+  const fmt = FORMATS[currentFormat];
+  const pt = getArtboardPoint(e.clientX, e.clientY);
+  const dx = pt.x - dragStart.x;
+  const dy = pt.y - dragStart.y;
+
+  const obj = objects.find(o => o.id === selectedId);
+  if (!obj) return;
+
+  if (dragMode === "move") {
+    obj.x = Math.round(Math.max(0, Math.min(fmt.w - obj.w, startObj.x + dx)));
+    obj.y = Math.round(Math.max(0, Math.min(fmt.h - obj.h, startObj.y + dy)));
+  }
+  else if (dragMode === "resize") {
+    const h = dragStart.handle;
+    let newW = startObj.w;
+    let newH = startObj.h;
+    let newX = startObj.x;
+    let newY = startObj.y;
+
+    if (h.includes("e")) newW = Math.max(40, startObj.w + dx);
+    if (h.includes("w")) {
+      newW = Math.max(40, startObj.w - dx);
+      newX = startObj.x + (startObj.w - newW);
+    }
+    if (h.includes("s")) newH = Math.max(40, startObj.h + dy);
+    if (h.includes("n")) {
+      newH = Math.max(40, startObj.h - dy);
+      newY = startObj.y + (startObj.h - newH);
+    }
+
+    // Clamp
+    if (newX < 0) { newW += newX; newX = 0; }
+    if (newY < 0) { newH += newY; newY = 0; }
+    if (newX + newW > fmt.w) newW = fmt.w - newX;
+    if (newY + newH > fmt.h) newH = fmt.h - newY;
+
+    obj.x = Math.round(newX);
+    obj.y = Math.round(newY);
+    obj.w = Math.round(newW);
+    obj.h = Math.round(newH);
+  }
+
+  // Lightweight update: only move the DOM element + handles
+  const el = document.querySelector(`.obj[data-id="${selectedId}"]`);
+  if (el) {
+    el.style.left = obj.x + "px";
+    el.style.top = obj.y + "px";
+    el.style.width = obj.w + "px";
+    el.style.height = obj.h + "px";
+  }
+  updateHandles();
+});
+
+window.addEventListener("mouseup", () => {
+  dragMode = null;
+  dragStart = null;
+  startObj = null;
+});
+
+/* ---------- Format / Content ---------- */
+function setFormat(type) {
+  currentFormat = type;
+  document.querySelectorAll(".fmt").forEach(b => {
+    b.classList.toggle("active", b.dataset.type === type);
+  });
+  selectedId = null;
+  buildObjects(type);
+  render();
+}
+
+document.querySelectorAll(".fmt").forEach(b => {
+  b.addEventListener("click", () => setFormat(b.dataset.type));
+});
+
+function onContentChange() {
+  const oldLogo = objects.find(o => o.id === "logo");
+  const oldPhoto = objects.find(o => o.id === "photo");
+
+  buildObjects(currentFormat);
+
+  if (oldLogo) {
+    const logo = objects.find(o => o.id === "logo");
+    if (logo) {
+      logo.x = oldLogo.x; logo.y = oldLogo.y;
+      logo.w = oldLogo.w; logo.h = oldLogo.h;
+    }
+  }
+  if (oldPhoto) {
+    const photo = objects.find(o => o.id === "photo");
+    if (photo) {
+      photo.x = oldPhoto.x; photo.y = oldPhoto.y;
+      photo.w = oldPhoto.w; photo.h = oldPhoto.h;
+    }
+  }
+
+  const logoObj = objects.find(o => o.id === "logo");
+  const brandObj = objects.find(o => o.id === "brand");
+  const photoObj = objects.find(o => o.id === "photo");
+  if (logoObj) logoObj.visible = $("showLogo").checked;
+  if (brandObj) brandObj.visible = $("showLogo").checked;
+  if (photoObj) photoObj.visible = $("showPhoto").checked && !!photoData;
+
+  render();
+}
+
+["brand","title","description","kicker","date","cta","contact","c1","c2","overlay","showLogo","showPhoto"]
+  .forEach(id => $(id).addEventListener("input", onContentChange));
+
+window.addEventListener("resize", () => render());
+
+/* ---------- Uploads ---------- */
+function readImage(file, cb) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = () => cb(reader.result);
+  reader.readAsDataURL(file);
+}
+
+$("logoUpload").addEventListener("change", e => {
+  readImage(e.target.files[0], data => {
+    logoData = data;
+    onContentChange();
+  });
+});
+$("bgUpload").addEventListener("change", e => {
+  readImage(e.target.files[0], data => {
+    bgData = data;
+    render();
+  });
+});
+$("photoUpload").addEventListener("change", e => {
+  readImage(e.target.files[0], data => {
+    photoData = data;
+    $("showPhoto").checked = true;
+    onContentChange();
+  });
+});
+
+document.querySelectorAll(".preset").forEach(b => {
+  b.addEventListener("click", () => {
+    $("c1").value = b.dataset.a;
+    $("c2").value = b.dataset.b;
+    onContentChange();
+  });
+});
+
+/* ---------- Export (robust) ---------- */
+$("export").addEventListener("click", async () => {
+  const fmt = FORMATS[currentFormat];
+  const canvas = document.createElement("canvas");
+  canvas.width = fmt.w;
+  canvas.height = fmt.h;
+  const ctx = canvas.getContext("2d");
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  // Background
+  if (bgData) {
+    try {
+      const img = await loadImage(bgData);
+      ctx.drawImage(img, 0, 0, fmt.w, fmt.h);
+    } catch {
+      // fallback gradient
+      const g = ctx.createLinearGradient(0, 0, fmt.w, fmt.h);
+      g.addColorStop(0, $("c1").value);
+      g.addColorStop(1, $("c2").value);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, fmt.w, fmt.h);
+    }
+  } else {
+    const g = ctx.createLinearGradient(0, 0, fmt.w, fmt.h);
+    g.addColorStop(0, $("c1").value);
+    g.addColorStop(1, $("c2").value);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, fmt.w, fmt.h);
+  }
+
+  // Overlay
+  const ov = $("overlay").value / 100;
+  ctx.fillStyle = `rgba(8,12,20,${ov})`;
+  ctx.fillRect(0, 0, fmt.w, fmt.h);
+
+  // Draw objects in order
+  for (const obj of objects) {
+    if (!obj.visible) continue;
+
+    if (obj.type === "logo") {
+      if (logoData) {
+        try {
+          const img = await loadImage(logoData);
+          ctx.drawImage(img, obj.x, obj.y, obj.w, obj.h);
+        } catch {}
+      } else {
+        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        ctx.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx.lineWidth = 2;
+        roundRect(obj.x, obj.y, obj.w, obj.h, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "white";
+        ctx.font = `bold ${Math.round(obj.w * 0.42)}px Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(($("brand").value.trim()[0] || "B").toUpperCase(), obj.x + obj.w/2, obj.y + obj.h/2);
+      }
+    }
+    else if (obj.type === "photo" && photoData) {
+      try {
+        const img = await loadImage(photoData);
+        ctx.save();
+        roundRect(obj.x, obj.y, obj.w, obj.h, 8);
+        ctx.clip();
+        ctx.drawImage(img, obj.x, obj.y, obj.w, obj.h);
+        ctx.restore();
+      } catch {}
+    }
+    else if (obj.type === "text") {
+      if (obj.role === "cta") {
+        ctx.fillStyle = "white";
+        roundRect(obj.x, obj.y, obj.w, obj.h, 6);
+        ctx.fill();
+        ctx.fillStyle = "#1a1e28";
+        ctx.font = `800 ${obj.fontSize}px Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(obj.content, obj.x + obj.w/2, obj.y + obj.h/2);
+      }
+      else if (obj.role === "kicker") {
+        // Measure text for pill
+        ctx.font = `700 ${obj.fontSize}px Arial`;
+        const tw = ctx.measureText(obj.content).width + 28;
+        const th = obj.fontSize + 14;
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.5;
+        roundRect(obj.x, obj.y, tw, th, 20);
+        ctx.stroke();
+        ctx.fillStyle = "white";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(obj.content, obj.x + 14, obj.y + th/2);
+      }
+      else {
+        ctx.fillStyle = "white";
+        if (obj.role === "desc" || obj.role === "contact") ctx.fillStyle = "rgba(255,255,255,0.88)";
+        const weight = (obj.role === "headline") ? "800" :
+                       (obj.role === "brand" || obj.role === "date") ? "700" : "400";
+        ctx.font = `${weight} ${obj.fontSize}px Arial`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        const lines = String(obj.content).split("\n");
+        lines.forEach((line, i) => {
+          ctx.fillText(line, obj.x, obj.y + i * (obj.fontSize * 1.12));
+        });
+      }
+    }
+  }
+
+  canvas.toBlob(blob => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `brandflow-${currentFormat}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }, "image/png");
+});
+
+/* ---------- Reset ---------- */
+$("reset").addEventListener("click", () => {
+  if (!confirm("Reset everything?")) return;
+  $("brand").value = "SANTÉ MEDICAL COLLEGE";
+  $("title").value = "A NEW CHAPTER\nBEGINS HERE";
+  $("description").value = "Join us as we celebrate learning, achievement and the future of healthcare.";
+  $("kicker").value = "YOU ARE INVITED";
+  $("date").value = "15 JUNE 2027 · 9:00 AM";
+  $("cta").value = "BE PART OF THE MOMENT";
+  $("contact").value = "www.santecollege.example · +251 900 000 000";
+  $("c1").value = "#1a2f3d";
+  $("c2").value = "#0f6b6e";
+  $("overlay").value = 32;
+  $("showLogo").checked = true;
+  $("showPhoto").checked = false;
+  logoData = photoData = bgData = "";
+  ["logoUpload","bgUpload","photoUpload"].forEach(id => $(id).value = "");
+  selectedId = null;
+  setFormat("flyer");
+});
+
+/* ---------- Init ---------- */
+setFormat("flyer");
+</script>
+</body>
+</html>
